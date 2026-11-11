@@ -3,7 +3,6 @@
         "name": "EV360",
         "slug": "ev360-app",
         "version": "1.6.0",
-        "orientation": "portrait",
         "icon": "./assets/icon.png",
         "userInterfaceStyle": "automatic",
         "splash": {
@@ -64,7 +63,7 @@
             "expo-asset"
         ],
         "extra": {
-            "apiBaseUrl": "https://ev360ghana.com/site/",
+            "apiBaseUrl": "https://ev360ghana.com/wp-json/ev360/v1",
             "googleMapsApiKey": "AIzaSyBzNT4zyOBKYVKqxg-K0oMQyt8vkXweNZo",
             "eas": {
                 "projectId": "63fb4f58-f7c2-4b06-95c6-20f82eae9aff"

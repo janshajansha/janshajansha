@@ -13,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 
+import DeleteAccountLink from '../../components/DeleteAccountLink';
+
 import { authApi }       from '../../api/auth';
 import { useAuthStore }  from '../../store/authStore';
 import { Button, Input } from '../../components/common';
@@ -250,6 +252,7 @@ export default function ProfileScreen() {
               icon={<Ionicons name="log-out-outline" size={17} color="#fff" />}
             />
           </View>
+          <DeleteAccountLink />
 
           <View style={{ height: SPACING.xl }} />
         </ScrollView>

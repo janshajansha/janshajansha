@@ -39,6 +39,17 @@ export const authApi = {
     await apiClient.post(ENDPOINTS.AUTH_LOGOUT);
   },
 
+  /** Permanently delete the authenticated account. */
+  deleteAccount: async (): Promise<{ message?: string }> => {
+    const { data } = await apiClient.delete<{ success: boolean; message?: string }>(
+      ENDPOINTS.AUTH_ACCOUNT,
+    );
+    if (!data.success) {
+      throw new Error(data.message || 'Unable to delete your account. Please try again.');
+    }
+    return data;
+  },
+
   /**
    * GET /auth/profile
    */

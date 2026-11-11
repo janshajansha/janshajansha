@@ -67,3 +67,6 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+# Local store artwork and helper scripts
+/assets/store-listing/
+/scripts/

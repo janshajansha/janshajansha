@@ -17,6 +17,7 @@ export const ENDPOINTS = {
   AUTH_REGISTER: '/auth/register',
   AUTH_LOGIN: '/auth/login',
   AUTH_LOGOUT: '/auth/logout',
+  AUTH_ACCOUNT: '/auth/account',
   AUTH_PROFILE: '/auth/profile',
 
   // Vehicles (public catalogue)
