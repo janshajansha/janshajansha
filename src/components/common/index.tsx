@@ -125,7 +125,7 @@ export function Input({
             multiline && { height: 80, textAlignVertical: 'top' },
             !editable && { opacity: 0.6 },
             error && styles.inputError,
-            rightIcon && { paddingRight: 40 },
+            rightIcon ? { paddingRight: 40 } : undefined,
           ]}
           placeholder={placeholder}
           placeholderTextColor={COLORS.textMuted}

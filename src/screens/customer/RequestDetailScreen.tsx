@@ -65,16 +65,16 @@ function fmtShort(iso: string): string {
 // "X min ago" relative label for the tech location's recorded_at
 function timeAgo(dateStr: string): string {
   if (!dateStr) return '';
-  const diff  = Date.now() - parseAccraTime(dateStr).getTime();
-  const mins  = Math.floor(diff / 60_000);
-  if (mins < 1)  return 'Just now';
+  const diff = Date.now() - parseAccraTime(dateStr).getTime();
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 1) return 'Just now';
   if (mins < 60) return `${mins}m ago`;
   return `${Math.floor(mins / 60)}h ago`;
 }
 
 // Haversine distance in km between two lat/lng pairs
 function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R    = 6371;
+  const R = 6371;
   const dLat = (lat2 - lat1) * (Math.PI / 180);
   const dLng = (lng2 - lng1) * (Math.PI / 180);
   const a =
@@ -104,16 +104,16 @@ const TRACKING_STATUSES: ServiceStatus[] = [
 // RequestDetailScreen
 // ─────────────────────────────────────────────────────────────────────────────
 export default function RequestDetailScreen() {
-  const navigation  = useNavigation<any>();
-  const route       = useRoute<any>();
-  const { requestId }  = route.params;
-  const queryClient    = useQueryClient();
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const { requestId } = route.params;
+  const queryClient = useQueryClient();
   const locationIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // ── Queries ───────────────────────────────────────────────────────────────
   const { data, isLoading, refetch } = useQuery({
     queryKey: QUERY_KEYS.serviceRequest(requestId),
-    queryFn:  () => servicesApi.getRequest(requestId),
+    queryFn: () => servicesApi.getRequest(requestId),
     refetchInterval: 20000,
     refetchOnWindowFocus: false,
     retry: false,
@@ -122,9 +122,9 @@ export default function RequestDetailScreen() {
 
   const { data: techLoc } = useQuery({
     queryKey: QUERY_KEYS.technicianLocation(requestId),
-    queryFn:  () => servicesApi.getTechnicianLocation(requestId),
+    queryFn: () => servicesApi.getTechnicianLocation(requestId),
     // Only poll when the request is in an active state
-    enabled:  ACTIVE_STATUSES.includes(data?.request?.status as ServiceStatus),
+    enabled: ACTIVE_STATUSES.includes(data?.request?.status as ServiceStatus),
     refetchInterval: 15000,   // matches backend push interval
     refetchOnWindowFocus: false,
     retry: false,
@@ -156,7 +156,7 @@ export default function RequestDetailScreen() {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         });
-      } catch {}
+      } catch { }
     };
 
     pushLocation();
@@ -210,7 +210,7 @@ export default function RequestDetailScreen() {
 
   const req = data.request;
 
-  const isActive  = ACTIVE_STATUSES.includes(req.status);
+  const isActive = ACTIVE_STATUSES.includes(req.status);
   const canCancel = req.status === 'pending';
   const statusIdx = STATUS_TIMELINE.indexOf(req.status as ServiceStatus);
 
@@ -227,17 +227,20 @@ export default function RequestDetailScreen() {
 
   const bannerIcon =
     req.status === 'completed' ? 'checkmark-circle'
-    : req.status === 'cancelled' ? 'close-circle'
-    : 'time-outline';
+      : req.status === 'cancelled' ? 'close-circle'
+        : 'time-outline';
   const bannerColor = STATUS_COLORS[req.status] ?? COLORS.primary;
 
   // Live tracking eligibility
   // techLoc.lat/lng come from the backend PHP function as floats
-  const hasTechLoc  = !!(techLoc?.lat && techLoc?.lng);
-  const hasCustomerLoc = !!(
-    (req as any).location_lat &&
-    (req as any).location_lng
-  );
+  const techLat = techLoc?.lat;
+  const techLng = techLoc?.lng;
+  const hasTechLoc = techLat != null && techLng != null;
+
+  const custLat = (req as any).location_lat;
+  const custLng = (req as any).location_lng;
+
+  const hasCustomerLoc = custLat != null && custLng != null;
   const showLiveTracking =
     hasTechLoc &&
     TRACKING_STATUSES.includes(req.status as ServiceStatus);
@@ -271,10 +274,10 @@ export default function RequestDetailScreen() {
         <Card>
           <Text style={styles.sectionTitle}>Progress</Text>
           {STATUS_TIMELINE.map((s, i) => {
-            const done      = i <= statusIdx;
-            const active    = i === statusIdx;
+            const done = i <= statusIdx;
+            const active = i === statusIdx;
             const timestamp = statusTimestamps[s];
-            const dotColor  = active
+            const dotColor = active
               ? (STATUS_COLORS[s] ?? COLORS.primary)
               : done ? COLORS.success : COLORS.border;
 
@@ -284,7 +287,7 @@ export default function RequestDetailScreen() {
                   <View style={[styles.timelineDot, { backgroundColor: dotColor }, active && styles.timelineDotActive]} />
                   {i < STATUS_TIMELINE.length - 1 && (
                     <View style={[styles.timelineLine,
-                      { backgroundColor: done && i < statusIdx ? COLORS.success : COLORS.border }]} />
+                    { backgroundColor: done && i < statusIdx ? COLORS.success : COLORS.border }]} />
                   )}
                 </View>
                 <View style={styles.timelineContent}>
@@ -297,8 +300,8 @@ export default function RequestDetailScreen() {
                       <Ionicons name="ellipse-outline" size={14} color={COLORS.border} />
                     )}
                     <Text style={[styles.timelineLabel,
-                      done && styles.timelineLabelDone,
-                      active && { color: dotColor, fontWeight: '700' }]}>
+                    done && styles.timelineLabelDone,
+                    active && { color: dotColor, fontWeight: '700' }]}>
                       {SERVICE_STATUS_LABELS[s]}
                     </Text>
                   </View>
@@ -349,14 +352,14 @@ export default function RequestDetailScreen() {
               SELECT lat, lng, recorded_at FROM ev360_technician_locations
               WHERE technician_id = %d AND service_request_id = %d
               ORDER BY recorded_at DESC LIMIT 1               ────────── */}
-        {showLiveTracking && (
+        {showLiveTracking && techLat != null && techLng != null && (
           <LiveTrackingCard
-            techLat={techLoc!.lat}
-            techLng={techLoc!.lng}
+            techLat={techLat}
+            techLng={techLng}
             techName={techLoc!.technician_name ?? req.assigned_technician_name}
             recordedAt={techLoc!.recorded_at}
-            customerLat={hasCustomerLoc ? (req as any).location_lat : null}
-            customerLng={hasCustomerLoc ? (req as any).location_lng : null}
+            customerLat={hasCustomerLoc ? custLat : null}
+            customerLng={hasCustomerLoc ? custLng : null}
             eta={req.eta}
           />
         )}
@@ -365,15 +368,15 @@ export default function RequestDetailScreen() {
         <Card>
           <Text style={styles.sectionTitle}>Request Details</Text>
           <InfoRow label="Service Type" value={SERVICE_TYPE_LABELS[req.service_type] || req.service_type} />
-          {(req as any).user_vehicle_title && <InfoRow label="Vehicle"      value={(req as any).user_vehicle_title} />}
-          {(req as any).user_vehicle_plate && <InfoRow label="Plate"        value={(req as any).user_vehicle_plate} />}
-          <InfoRow label="Priority"    value={req.priority} />
-          <InfoRow label="Created"     value={fmtDateTime(req.created_at)} />
-          {req.description         && <InfoRow label="Description"      value={req.description} />}
-          {req.location_address    && <InfoRow label="Location"         value={req.location_address} />}
-          {req.customer_notes      && <InfoRow label="Your Notes"       value={req.customer_notes} />}
-          {req.technician_notes    && <InfoRow label="Technician Notes" value={req.technician_notes} />}
-          {req.completed_at        && <InfoRow label="Completed"        value={fmtDateTime(req.completed_at)} />}
+          {(req as any).user_vehicle_title && <InfoRow label="Vehicle" value={(req as any).user_vehicle_title} />}
+          {(req as any).user_vehicle_plate && <InfoRow label="Plate" value={(req as any).user_vehicle_plate} />}
+          <InfoRow label="Priority" value={req.priority} />
+          <InfoRow label="Created" value={fmtDateTime(req.created_at)} />
+          {req.description && <InfoRow label="Description" value={req.description} />}
+          {req.location_address && <InfoRow label="Location" value={req.location_address} />}
+          {req.customer_notes && <InfoRow label="Your Notes" value={req.customer_notes} />}
+          {req.technician_notes && <InfoRow label="Technician Notes" value={req.technician_notes} />}
+          {req.completed_at && <InfoRow label="Completed" value={fmtDateTime(req.completed_at)} />}
         </Card>
 
         {/* ── Cancel ───────────────────────────────────────────────── */}
@@ -400,13 +403,13 @@ function LiveTrackingCard({
   customerLat, customerLng,
   eta,
 }: {
-  techLat:     number;
-  techLng:     number;
-  techName:    string | null;
-  recordedAt:  string | null;
+  techLat: number;
+  techLng: number;
+  techName: string | null;
+  recordedAt: string | null;
   customerLat: number | null;
   customerLng: number | null;
-  eta:         string | null | undefined;
+  eta: string | null | undefined;
 }) {
   const mapRef = useRef<MapView>(null);
 
@@ -458,8 +461,8 @@ function LiveTrackingCard({
           style={styles.map}
           provider={PROVIDER_GOOGLE}
           initialRegion={{
-            latitude:      techLat,
-            longitude:     techLng,
+            latitude: techLat,
+            longitude: techLng,
             latitudeDelta: 0.05,
             longitudeDelta: 0.05,
           }}
@@ -542,7 +545,7 @@ function CustomerMarker() {
 }
 
 const marker = StyleSheet.create({
-  wrap:   { alignItems: 'center', width: 34 },
+  wrap: { alignItems: 'center', width: 34 },
   bubble: {
     width: 34, height: 34, borderRadius: 17,
     alignItems: 'center', justifyContent: 'center',

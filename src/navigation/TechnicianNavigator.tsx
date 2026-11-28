@@ -49,12 +49,12 @@ export default function TechnicianNavigator() {
       <Tab.Screen
         name="TechDashboard"
         component={TechDashboardStack}
-        options={{ tabBarLabel: 'Requests' }}
+        options={{ tabBarLabel: 'Requests', tabBarLabelStyle: { width: 100 } }}
       />
       <Tab.Screen
         name="TechProfile"
         component={TechProfileScreen}
-        options={{ tabBarLabel: 'Profile' }}
+        options={{ tabBarLabel: 'Profile', tabBarLabelStyle: { width: 100 } }}
       />
     </Tab.Navigator>
   );

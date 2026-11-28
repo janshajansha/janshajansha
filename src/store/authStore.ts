@@ -6,35 +6,31 @@ import { STORAGE_KEYS } from '../constants/api';
 interface AuthState {
   token: string | null;
   user: User | null;
-  isLoading: boolean;       // true only during the INITIAL startup token check
+  isLoading: boolean;
   isAuthenticated: boolean;
-
-  // Actions
   setAuth: (token: string, user: User) => Promise<void>;
   clearAuth: () => Promise<void>;
   updateUser: (user: User) => void;
-
-  /**
-   * Validates the persisted token against /auth/profile.
-   *
-   * @param isInitial  When true (app startup), shows the splash via isLoading.
-   *                   When false (foreground re-validation), DOES NOT touch
-   *                   isLoading — so the navigator is NOT unmounted.
-   *
-   * WHY THIS MATTERS:
-   *   RootNavigator returns a splash screen whenever isLoading === true, which
-   *   unmounts the ENTIRE navigation tree. Showing a permission dialog (camera,
-   *   location) briefly backgrounds the app; on return, the AppState listener
-   *   re-validates. If that re-validation set isLoading=true, the navigator
-   *   would unmount and remount, dumping the user back on the default screen
-   *   (Dashboard) and destroying whatever screen they were on. Passing
-   *   isInitial=false keeps the navigator mounted during these silent re-checks.
-   */
   loadAndValidateAuth: (isInitial?: boolean) => Promise<void>;
-
   hasRole: (role: UserRole) => boolean;
   isTechnician: () => boolean;
   isCustomer: () => boolean;
+}
+
+// Serialize writes so an older login/profile save cannot overwrite a later logout.
+let storageQueue: Promise<void> = Promise.resolve();
+let sessionRevision = 0;
+function writeStorage(work: () => Promise<void>): Promise<void> {
+  const pending = storageQueue.then(work);
+  storageQueue = pending.catch(() => {});
+  return pending;
+}
+function isUser(value: unknown): value is User {
+  const user = value as User | null;
+  return !!user && typeof user.id === 'number' && user.id > 0 && Array.isArray(user.roles);
+}
+function saveSession(token: string, user: User): Promise<void> {
+  return SecureStore.setItemAsync(STORAGE_KEYS.AUTH_SESSION, JSON.stringify({ token, user }));
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -43,83 +39,114 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: true,
   isAuthenticated: false,
 
-  setAuth: async (token: string, user: User) => {
+  setAuth: async (token, user) => {
+    if (!token || !isUser(user)) throw new Error('Invalid login response. Please try again.');
+    const revision = ++sessionRevision;
     try {
-      await SecureStore.setItemAsync(STORAGE_KEYS.AUTH_TOKEN, token);
-      await SecureStore.setItemAsync(STORAGE_KEYS.USER_DATA, JSON.stringify(user));
-    } catch {
-      // Fallback: in-memory only
+      // One secure record avoids a saved token being separated from its profile.
+      await writeStorage(() => saveSession(token, user));
+    } catch (error) {
+      // Surface only the native error code, never the token or session payload.
+      const rawCode = (error as { code?: unknown })?.code;
+      const code = typeof rawCode === 'string' && /^[A-Z0-9_]{1,80}$/.test(rawCode)
+        ? rawCode : 'SECURE_STORAGE_UNAVAILABLE';
+      console.warn('[Auth] Secure session write failed:', code);
+      throw new Error(`Unable to save your login securely (${code}). Please try again.`);
     }
-    set({ token, user, isAuthenticated: true, isLoading: false });
+    if (revision === sessionRevision) {
+      set({ token, user, isAuthenticated: true, isLoading: false });
+    }
   },
 
   clearAuth: async () => {
-    try {
-      await SecureStore.deleteItemAsync(STORAGE_KEYS.AUTH_TOKEN);
-      await SecureStore.deleteItemAsync(STORAGE_KEYS.USER_DATA);
-    } catch {
-      // ignore
-    }
+    ++sessionRevision;
     set({ token: null, user: null, isAuthenticated: false, isLoading: false });
+    await writeStorage(async () => {
+      // A signed-out marker takes precedence over any legacy records still on disk.
+      try {
+        await SecureStore.setItemAsync(STORAGE_KEYS.AUTH_SESSION, 'null');
+      } catch {
+        await SecureStore.deleteItemAsync(STORAGE_KEYS.AUTH_SESSION).catch(() => {});
+      }
+      await Promise.all([
+        SecureStore.deleteItemAsync(STORAGE_KEYS.AUTH_TOKEN).catch(() => {}),
+        SecureStore.deleteItemAsync(STORAGE_KEYS.USER_DATA).catch(() => {}),
+      ]);
+    });
   },
 
-  updateUser: (user: User) => {
+  updateUser: (user) => {
+    const token = get().token;
+    if (!token || !isUser(user)) return;
+    ++sessionRevision;
     set({ user });
-    SecureStore.setItemAsync(STORAGE_KEYS.USER_DATA, JSON.stringify(user)).catch(() => {});
+    writeStorage(() => saveSession(token, user)).catch(() => {
+      console.warn('[Auth] Could not persist the updated profile.');
+    });
   },
 
   loadAndValidateAuth: async (isInitial = false) => {
-    // Only show the splash on the very first startup validation.
-    // Foreground re-validations must NOT unmount the navigator.
-    if (isInitial) {
-      set({ isLoading: true });
-    }
+    const revision = sessionRevision;
+    let { token, user: cachedUser } = get();
+    if (isInitial && !get().isAuthenticated) set({ isLoading: true });
 
-    let token: string | null = null;
-    let cachedUser: User | null = null;
-
-    // Step 1: read from SecureStore
-    try {
-      const storedToken = await SecureStore.getItemAsync(STORAGE_KEYS.AUTH_TOKEN);
-      const storedUser = await SecureStore.getItemAsync(STORAGE_KEYS.USER_DATA);
-      if (storedToken && storedUser) {
-        token = storedToken;
-        cachedUser = JSON.parse(storedUser) as User;
+    // Foreground checks use the active session. A permission dialog must never
+    // replace in-memory authentication with a transient SecureStore read failure.
+    if (!token && isInitial) {
+      await storageQueue;
+      if (revision !== sessionRevision) return;
+      try {
+        const record = await SecureStore.getItemAsync(STORAGE_KEYS.AUTH_SESSION);
+        if (record !== null) {
+          const session = JSON.parse(record);
+          token = typeof session?.token === 'string' ? session.token : null;
+          cachedUser = isUser(session?.user) ? session.user : null;
+        } else {
+          // Upgrade existing installations without forcing users to log in again.
+          token = await SecureStore.getItemAsync(STORAGE_KEYS.AUTH_TOKEN);
+          const profile = await SecureStore.getItemAsync(STORAGE_KEYS.USER_DATA);
+          try {
+            const user = profile ? JSON.parse(profile) : null;
+            cachedUser = isUser(user) ? user : null;
+          } catch { cachedUser = null; }
+        }
+      } catch {
+        // Keep persisted credentials intact so a later startup can retry.
+        if (revision === sessionRevision) set({ isLoading: false });
+        return;
       }
-    } catch {
-      // SecureStore read failed — treat as logged out
     }
-
-    if (!token || !cachedUser) {
-      // Only flip isAuthenticated on initial load. On a background re-check with
-      // no token we still want to end up logged out, which is correct either way.
-      set({ isLoading: false, isAuthenticated: false });
+    if (revision !== sessionRevision) return;
+    if (!token) {
+      if (isInitial) set({ isLoading: false });
       return;
     }
+    if (cachedUser) {
+      set({ token, user: cachedUser, isAuthenticated: true, isLoading: false });
+    }
 
-    // Step 2: validate token against the server
-    // Lazy import avoids a circular dependency at module load time.
     try {
       const { default: apiClient } = await import('./apiClient');
       const response = await apiClient.get('/auth/profile', {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 8000,
       });
-      const serverUser: User = response.data?.user ?? cachedUser;
-      set({ token, user: serverUser, isAuthenticated: true, isLoading: false });
-    } catch (err: any) {
-      if (err?.status === 401) {
-        // Token genuinely expired/revoked — clear everything
-        try {
-          await SecureStore.deleteItemAsync(STORAGE_KEYS.AUTH_TOKEN);
-          await SecureStore.deleteItemAsync(STORAGE_KEYS.USER_DATA);
-        } catch {}
-        set({ token: null, user: null, isAuthenticated: false, isLoading: false });
-      } else {
-        // Network error or server down — trust the cached token so the user
-        // stays logged in and can retry when connectivity is restored.
-        set({ token, user: cachedUser, isAuthenticated: true, isLoading: false });
-      }
+      if (revision !== sessionRevision) return;
+      const user = response.data?.user;
+      if (!isUser(user)) return;
+      set({ token, user, isAuthenticated: true, isLoading: false });
+      const sessionToken = token;
+      await writeStorage(async () => {
+        if (revision === sessionRevision) await saveSession(sessionToken, user);
+      }).catch(() => { console.warn('[Auth] Could not refresh the saved session.'); });
+    } catch (error) {
+      const status = (error as { status?: number })?.status;
+      console.warn('[Auth] Session validation deferred:', status ?? 'network');
+      // Validation is advisory. A single 401 (including a WordPress cookie/nonce
+      // conflict) must not destroy credentials. Protected API calls still enforce
+      // server authorization and surface expired/revoked-token errors to callers.
+    } finally {
+      if (revision === sessionRevision) set({ isLoading: false });
     }
   },
 

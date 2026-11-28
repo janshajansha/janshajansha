@@ -32,38 +32,38 @@ function hexRgba(hex: string, alpha: number): string {
 
 // ─── Service type → Ionicons + colour ────────────────────────────────────────
 const SERVICE_META: Record<string, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
-  emergency_charging:    { icon: 'flash',                   color: COLORS.emergency },
-  breakdown_assistance:  { icon: 'construct-outline',        color: COLORS.breakdown },
-  scheduled_maintenance: { icon: 'settings-outline',         color: COLORS.info      },
-  maintenance:           { icon: 'settings-outline',         color: COLORS.info      },
-  inspection:            { icon: 'search-outline',           color: COLORS.info      },
-  battery_check:         { icon: 'battery-charging-outline', color: COLORS.success   },
-  software_update:       { icon: 'cloud-download-outline',   color: COLORS.info      },
-  general_repair:        { icon: 'hammer-outline',           color: COLORS.breakdown },
+  emergency_charging: { icon: 'flash', color: COLORS.emergency },
+  breakdown_assistance: { icon: 'construct-outline', color: COLORS.breakdown },
+  scheduled_maintenance: { icon: 'settings-outline', color: COLORS.info },
+  maintenance: { icon: 'settings-outline', color: COLORS.info },
+  inspection: { icon: 'search-outline', color: COLORS.info },
+  battery_check: { icon: 'battery-charging-outline', color: COLORS.success },
+  software_update: { icon: 'cloud-download-outline', color: COLORS.info },
+  general_repair: { icon: 'hammer-outline', color: COLORS.breakdown },
 };
 const FALLBACK_META = { icon: 'clipboard-outline' as const, color: COLORS.textMuted };
 
 // ─── Priority → colour (unchanged logic) ─────────────────────────────────────
 function priorityColor(p: string): string {
   if (p === 'critical') return COLORS.error;
-  if (p === 'high')     return COLORS.warning;
+  if (p === 'high') return COLORS.warning;
   return COLORS.textMuted;
 }
 
 function priorityIcon(p: string): keyof typeof Ionicons.glyphMap {
   if (p === 'critical') return 'alert-circle';
-  if (p === 'high')     return 'alert-circle-outline';
+  if (p === 'high') return 'alert-circle-outline';
   return 'remove-circle-outline';
 }
 
 // ─── Status filter chips ──────────────────────────────────────────────────────
 const TECH_STATUS_FILTERS: { label: string; value?: string }[] = [
-  { label: 'All',         value: undefined     },
-  { label: 'Assigned',    value: 'assigned'    },
-  { label: 'Accepted',    value: 'accepted'    },
-  { label: 'On The Way',  value: 'on_the_way'  },
+  { label: 'All', value: undefined },
+  { label: 'Assigned', value: 'assigned' },
+  { label: 'Accepted', value: 'accepted' },
+  { label: 'On The Way', value: 'on_the_way' },
   { label: 'In Progress', value: 'in_progress' },
-  { label: 'Completed',   value: 'completed'   },
+  { label: 'Completed', value: 'completed' },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -81,9 +81,9 @@ const TECH_STATUS_FILTERS: { label: string; value?: string }[] = [
 //   The filter chips stay visible at all times while the requests scroll below.
 // ─────────────────────────────────────────────────────────────────────────────
 export default function TechDashboard() {
-  const navigation   = useNavigation<any>();
-  const { user }     = useAuthStore();
-  const queryClient  = useQueryClient();
+  const navigation = useNavigation<any>();
+  const { user } = useAuthStore();
+  const queryClient = useQueryClient();
   const tabBarHeight = useBottomTabBarHeight();
 
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
@@ -94,10 +94,10 @@ export default function TechDashboard() {
   // ── Query — identical to original ────────────────────────────────────────
   const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: QUERY_KEYS.adminRequests({ status: statusFilter, assigned_technician_id: technicianId }),
-    queryFn:  () =>
+    queryFn: () =>
       servicesApi.getAdminRequests({
-        ...(statusFilter   ? { status:                  statusFilter   } : {}),
-        ...(technicianId   ? { assigned_technician_id:  technicianId   } : {}),
+        ...(statusFilter ? { status: statusFilter } : {}),
+        ...(technicianId ? { assigned_technician_id: technicianId } : {}),
       }),
     enabled: !!technicianId,
     refetchInterval: 20000,
@@ -138,9 +138,9 @@ export default function TechDashboard() {
         });
         for (const id of activeRequestIds) {
           await pushTechnicianLocation(id, pos.coords.latitude, pos.coords.longitude)
-            .catch(() => {});
+            .catch(() => { });
         }
-      } catch {}
+      } catch { }
     };
 
     pushLocation();
@@ -153,7 +153,7 @@ export default function TechDashboard() {
     };
   }, [activeRequestIds, isOnTheWay]);
 
-  const requests  = data?.requests ?? [];
+  const requests = data?.requests ?? [];
   const goRefresh = useCallback(() => refetch(), [refetch]);
 
   return (
@@ -222,6 +222,7 @@ export default function TechDashboard() {
 
       ) : (
         <FlatList
+          style={styles.requestsList}
           data={requests}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={[
@@ -263,9 +264,9 @@ function TechRequestCard({
   req: ServiceRequest;
   onPress: () => void;
 }) {
-  const meta    = SERVICE_META[req.service_type] ?? FALLBACK_META;
+  const meta = SERVICE_META[req.service_type] ?? FALLBACK_META;
   const priColor = priorityColor(req.priority ?? '');
-  const priIcon  = priorityIcon(req.priority ?? '');
+  const priIcon = priorityIcon(req.priority ?? '');
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
@@ -276,7 +277,7 @@ function TechRequestCard({
           styles.serviceIconBox,
           {
             backgroundColor: hexRgba(meta.color, 0.12),
-            borderColor:      hexRgba(meta.color, 0.22),
+            borderColor: hexRgba(meta.color, 0.22),
           },
         ]}>
           <Ionicons name={meta.icon} size={20} color={meta.color} />
@@ -325,12 +326,12 @@ function TechRequestCard({
           <Ionicons name="time-outline" size={12} color={COLORS.textMuted} />
           <Text style={styles.date}>
             {new Date(req.created_at).toLocaleString('en-GH', {
-              timeZone:  'Africa/Accra',   // server stores in Accra / UTC+0
-              day:       '2-digit',
-              month:     'short',
-              hour:      '2-digit',
-              minute:    '2-digit',
-              hour12:    true,
+              timeZone: 'Africa/Accra',   // server stores in Accra / UTC+0
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: true,
             })}
           </Text>
         </View>
@@ -383,6 +384,7 @@ const styles = StyleSheet.create({
   // ── Filter chips ──────────────────────────────────────────────────────────
   filterBar: {
     flexGrow: 0,               // don't stretch vertically
+    flexShrink: 0,             // keep labels visible when the requests list fills the screen
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
@@ -390,6 +392,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
     gap: 8,
+    alignItems: 'center',
   },
   chip: {
     paddingHorizontal: 16,
@@ -401,12 +404,12 @@ const styles = StyleSheet.create({
   },
   chipActive: {
     backgroundColor: COLORS.primary,
-    borderColor:     COLORS.primary,
-    shadowColor:     COLORS.primary,
-    shadowOffset:    { width: 0, height: 2 },
-    shadowOpacity:   0.35,
-    shadowRadius:    6,
-    elevation:       4,
+    borderColor: COLORS.primary,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 4,
   },
   chipText: {
     color: COLORS.textSecondary,
@@ -454,6 +457,9 @@ const styles = StyleSheet.create({
   },
 
   // ── Requests list ─────────────────────────────────────────────────────────
+  requestsList: {
+    flex: 1,
+  },
   listContent: {
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.md,

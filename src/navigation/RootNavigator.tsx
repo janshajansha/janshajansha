@@ -15,6 +15,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 export default function RootNavigator() {
   const { isLoading, isAuthenticated, loadAndValidateAuth, isTechnician } = useAuthStore();
   const appState = useRef<AppStateStatus>(AppState.currentState);
+  const backgroundSince = useRef<number | null>(null);
 
   // Ref to the navigation container so the push-tap handler can navigate
   // from outside the component tree (a notification tap fires globally).
@@ -58,27 +59,25 @@ export default function RootNavigator() {
   // token check.
   useEffect(() => {
     loadAndValidateAuth(true);
-  }, []);
+  }, [loadAndValidateAuth]);
 
-  // ── Foreground re-validation ─────────────────────────────────────────
-  // Re-validate the token when returning from background. Passing isInitial
-  // = false (default) means this does NOT set isLoading=true, so it does NOT
-  // unmount the navigator - critical, otherwise permission dialogs (location,
-  // notifications) that briefly background the app would reset the user to the
-  // default screen on return.
+  // Refresh after a longer background session, using memory without remounting
+  // navigation. Brief permission dialogs must not trigger auth transitions.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
-      const wasBackground =
-        appState.current === 'background' || appState.current === 'inactive';
-      const isNowActive = nextState === 'active';
-
-      if (wasBackground && isNowActive && isAuthenticated) {
-        loadAndValidateAuth(false);
+      if (nextState === 'background' && appState.current !== 'background') {
+        backgroundSince.current = Date.now();
+      }
+      if (nextState === 'active') {
+        const duration = backgroundSince.current === null ? 0 : Date.now() - backgroundSince.current;
+        backgroundSince.current = null;
+        // Short permission/system dialogs do not warrant session revalidation.
+        if (duration >= 30000 && isAuthenticated) loadAndValidateAuth(false);
       }
       appState.current = nextState;
     });
     return () => sub.remove();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, loadAndValidateAuth]);
 
   if (isLoading) {
     return (

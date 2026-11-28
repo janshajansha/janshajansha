@@ -15,12 +15,12 @@ import { Ionicons } from '@expo/vector-icons';
 
 import DeleteAccountLink from '../../components/DeleteAccountLink';
 
-import { authApi }       from '../../api/auth';
-import { servicesApi }   from '../../api/services';
-import { useAuthStore }  from '../../store/authStore';
+import { authApi } from '../../api/auth';
+import { servicesApi } from '../../api/services';
+import { useAuthStore } from '../../store/authStore';
 import { Button, Input } from '../../components/common';
 import { COLORS, SPACING, RADIUS } from '../../theme';
-import { QUERY_KEYS }    from '../../constants/api';
+import { QUERY_KEYS } from '../../constants/api';
 
 // ─── rgba helper ──────────────────────────────────────────────────────────────
 function hexRgba(hex: string, alpha: number): string {
@@ -33,13 +33,13 @@ function hexRgba(hex: string, alpha: number): string {
 // ─── Role config — Ionicons replace '👑 Admin' and '🔧 Technician' emojis ────
 const ROLE_META = {
   administrator: {
-    icon:  'shield-checkmark-outline' as keyof typeof Ionicons.glyphMap,
+    icon: 'shield-checkmark-outline' as keyof typeof Ionicons.glyphMap,
     label: 'Admin',
     color: COLORS.warning,          // amber
   },
 };
 const DEFAULT_ROLE = {
-  icon:  'build-outline' as keyof typeof Ionicons.glyphMap,
+  icon: 'build-outline' as keyof typeof Ionicons.glyphMap,
   label: 'Technician',
   color: COLORS.primary,            // brand green
 };
@@ -62,21 +62,21 @@ export default function TechProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     first_name: user?.first_name ?? '',
-    last_name:  user?.last_name  ?? '',
-    phone:      user?.phone      ?? '',
+    last_name: user?.last_name ?? '',
+    phone: user?.phone ?? '',
   });
 
   // ── Stable field handlers (replaces set() factory) ───────────────────────
   const h = useMemo(() => ({
     first_name: (v: string) => setForm(p => ({ ...p, first_name: v })),
-    last_name:  (v: string) => setForm(p => ({ ...p, last_name:  v })),
-    phone:      (v: string) => setForm(p => ({ ...p, phone:      v })),
+    last_name: (v: string) => setForm(p => ({ ...p, last_name: v })),
+    phone: (v: string) => setForm(p => ({ ...p, phone: v })),
   }), []);
 
   // ── Stats query — identical to original ──────────────────────────────────
   const { data: reqData } = useQuery({
     queryKey: QUERY_KEYS.adminRequests({ assigned_technician_id: user?.id }),
-    queryFn:  () =>
+    queryFn: () =>
       servicesApi.getAdminRequests({
         assigned_technician_id: user?.id,
         per_page: 100,
@@ -86,9 +86,9 @@ export default function TechProfileScreen() {
     refetchOnWindowFocus: false,
   });
 
-  const requests  = reqData?.requests ?? [];
-  const total     = requests.length;
-  const active    = requests.filter((r) =>
+  const requests = reqData?.requests ?? [];
+  const total = requests.length;
+  const active = requests.filter((r) =>
     ['assigned', 'accepted', 'on_the_way', 'arrived', 'in_progress'].includes(r.status)
   ).length;
   const completed = requests.filter((r) => r.status === 'completed').length;
@@ -111,8 +111,8 @@ export default function TechProfileScreen() {
   const handleCancel = useCallback(() => {
     setForm({
       first_name: user?.first_name ?? '',
-      last_name:  user?.last_name  ?? '',
-      phone:      user?.phone      ?? '',
+      last_name: user?.last_name ?? '',
+      phone: user?.phone ?? '',
     });
     setEditing(false);
   }, [user]);
@@ -126,14 +126,14 @@ export default function TechProfileScreen() {
         text: 'Logout',
         style: 'destructive',
         onPress: async () => {
-          try { await authApi.logout(); } catch {}
+          try { await authApi.logout(); } catch { }
           finally { queryClient.clear(); await clearAuth(); }
         },
       },
     ]);
   }, [queryClient, clearAuth]);
 
-  const role    = getRoleMeta(user?.roles);
+  const role = getRoleMeta(user?.roles);
   const initials = [user?.first_name?.[0], user?.last_name?.[0]]
     .filter(Boolean).join('').toUpperCase() || '?';
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'User';
@@ -201,7 +201,7 @@ export default function TechProfileScreen() {
                 styles.roleBadge,
                 {
                   // hexRgba replaces role.color + '55' / + '18'
-                  borderColor:     hexRgba(role.color, 0.35),
+                  borderColor: hexRgba(role.color, 0.35),
                   backgroundColor: hexRgba(role.color, 0.1),
                 },
               ]}>
@@ -214,10 +214,10 @@ export default function TechProfileScreen() {
 
           {/* ── Stats — always visible (unique to TechProfile) ─────── */}
           <View style={styles.statsRow}>
-            <StatCard label="Total"     value={total}     color={COLORS.textSecondary} />
-            <StatCard label="Active"    value={active}    color={COLORS.primary}       />
-            <StatCard label="Done"      value={completed} color={COLORS.success}       />
-            <StatCard label="Cancelled" value={cancelled} color={COLORS.error}         />
+            <StatCard label="Total" value={total} color={COLORS.textSecondary} />
+            <StatCard label="Active" value={active} color={COLORS.primary} />
+            <StatCard label="Done" value={completed} color={COLORS.success} />
+            <StatCard label="Cancelled" value={cancelled} color={COLORS.error} />
           </View>
 
           {/* ════════ VIEW MODE ════════ */}
@@ -232,8 +232,8 @@ export default function TechProfileScreen() {
               <View style={styles.divider} />
 
               <InfoRow icon="person-outline" label="First Name" value={user?.first_name || '—'} />
-              <InfoRow icon="person-outline" label="Last Name"  value={user?.last_name  || '—'} />
-              <InfoRow icon="mail-outline"   label="Email"      value={user?.email       || '—'} />
+              <InfoRow icon="person-outline" label="Last Name" value={user?.last_name || '—'} />
+              <InfoRow icon="mail-outline" label="Email" value={user?.email || '—'} />
               <InfoRow
                 icon="call-outline"
                 label="Phone"
@@ -269,7 +269,7 @@ export default function TechProfileScreen() {
               <Input
                 label="Email"
                 value={user?.email ?? ''}
-                onChangeText={() => {}}
+                onChangeText={() => { }}
                 editable={false}
               />
               <Input
@@ -304,7 +304,7 @@ export default function TechProfileScreen() {
 
           <DeleteAccountLink />
 
-          <View style={{ height: SPACING.xl }} />
+          <View style={{ height: SPACING.xxxl }} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -332,9 +332,9 @@ function InfoRow({
   value,
   isLast = false,
 }: {
-  icon:    keyof typeof Ionicons.glyphMap;
-  label:   string;
-  value:   string;
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
   isLast?: boolean;
 }) {
   return (

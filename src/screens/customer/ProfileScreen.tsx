@@ -15,26 +15,26 @@ import { Ionicons } from '@expo/vector-icons';
 
 import DeleteAccountLink from '../../components/DeleteAccountLink';
 
-import { authApi }       from '../../api/auth';
-import { useAuthStore }  from '../../store/authStore';
+import { authApi } from '../../api/auth';
+import { useAuthStore } from '../../store/authStore';
 import { Button, Input } from '../../components/common';
 import { COLORS, SPACING, RADIUS, GLASS } from '../../theme';
 
 // ─── Role config — Ionicons replaces all three emoji role labels ──────────────
 // Also fixes the original typo: 'Techncian' → 'Technician'
 const ROLE_META: Record<string, {
-  icon:  keyof typeof Ionicons.glyphMap;
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   color: string;
 }> = {
-  ev360_technician: { icon: 'build-outline',           label: 'Technician', color: COLORS.info    },
-  administrator:    { icon: 'shield-checkmark-outline', label: 'Admin',      color: COLORS.warning },
+  ev360_technician: { icon: 'build-outline', label: 'Technician', color: COLORS.info },
+  administrator: { icon: 'shield-checkmark-outline', label: 'Admin', color: COLORS.warning },
 };
 const DEFAULT_ROLE = { icon: 'person-outline' as const, label: 'Customer', color: COLORS.primary };
 
 function getRoleMeta(roles?: string[]) {
   if (roles?.includes('ev360_technician')) return ROLE_META.ev360_technician;
-  if (roles?.includes('administrator'))    return ROLE_META.administrator;
+  if (roles?.includes('administrator')) return ROLE_META.administrator;
   return DEFAULT_ROLE;
 }
 
@@ -51,15 +51,15 @@ export default function ProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     first_name: user?.first_name || '',
-    last_name:  user?.last_name  || '',
-    phone:      user?.phone      || '',
+    last_name: user?.last_name || '',
+    phone: user?.phone || '',
   });
 
   // ── Stable field handlers (replaces the set() factory) ───────────────────
   const h = useMemo(() => ({
     first_name: (v: string) => setForm(p => ({ ...p, first_name: v })),
-    last_name:  (v: string) => setForm(p => ({ ...p, last_name:  v })),
-    phone:      (v: string) => setForm(p => ({ ...p, phone:      v })),
+    last_name: (v: string) => setForm(p => ({ ...p, last_name: v })),
+    phone: (v: string) => setForm(p => ({ ...p, phone: v })),
   }), []);
 
   // ── Mutations — identical to original ────────────────────────────────────
@@ -73,9 +73,9 @@ export default function ProfileScreen() {
     onError: (err: any) => Alert.alert('Error', err.message),
   });
 
-  const handleSave   = useCallback(() => updateMutation.mutate(form), [updateMutation, form]);
+  const handleSave = useCallback(() => updateMutation.mutate(form), [updateMutation, form]);
   const handleCancel = useCallback(() => setEditing(false), []);
-  const handleEdit   = useCallback(() => setEditing(true), []);
+  const handleEdit = useCallback(() => setEditing(true), []);
 
   const handleLogout = useCallback(() => {
     Alert.alert('Logout', 'Are you sure you want to log out?', [
@@ -84,7 +84,7 @@ export default function ProfileScreen() {
         text: 'Logout',
         style: 'destructive',
         onPress: async () => {
-          try { await authApi.logout(); } catch {}
+          try { await authApi.logout(); } catch { }
           finally { queryClient.clear(); await clearAuth(); }
         },
       },
@@ -93,7 +93,7 @@ export default function ProfileScreen() {
 
   const role = getRoleMeta(user?.roles);
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'User';
-  const initial  = (user?.first_name?.[0] || '?').toUpperCase();
+  const initial = (user?.first_name?.[0] || '?').toUpperCase();
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -164,8 +164,10 @@ export default function ProfileScreen() {
             {!editing && (
               <View style={[
                 styles.roleBadge,
-                { borderColor: `rgba(${roleTintRgb(role.color)}, 0.3)`,
-                  backgroundColor: `rgba(${roleTintRgb(role.color)}, 0.1)` },
+                {
+                  borderColor: `rgba(${roleTintRgb(role.color)}, 0.3)`,
+                  backgroundColor: `rgba(${roleTintRgb(role.color)}, 0.1)`
+                },
               ]}>
                 <Ionicons name={role.icon} size={13} color={role.color} />
                 <Text style={[styles.roleText, { color: role.color }]}>{role.label}</Text>
@@ -184,11 +186,11 @@ export default function ProfileScreen() {
               </View>
               <View style={styles.divider} />
 
-              <InfoRow icon="person-outline"  label="First Name" value={user?.first_name || '—'} />
-              <InfoRow icon="person-outline"  label="Last Name"  value={user?.last_name  || '—'} />
-              <InfoRow icon="mail-outline"    label="Email"      value={user?.email       || '—'} isLast={!user?.phone} />
+              <InfoRow icon="person-outline" label="First Name" value={user?.first_name || '—'} />
+              <InfoRow icon="person-outline" label="Last Name" value={user?.last_name || '—'} />
+              <InfoRow icon="mail-outline" label="Email" value={user?.email || '—'} isLast={!user?.phone} />
               {user?.phone && (
-                <InfoRow icon="call-outline"  label="Phone"      value={user.phone} isLast />
+                <InfoRow icon="call-outline" label="Phone" value={user.phone} isLast />
               )}
             </View>
           )}
@@ -219,7 +221,7 @@ export default function ProfileScreen() {
               <Input
                 label="Email"
                 value={user?.email || ''}
-                onChangeText={() => {}}
+                onChangeText={() => { }}
                 editable={false}
               />
               <Input
@@ -254,7 +256,7 @@ export default function ProfileScreen() {
           </View>
           <DeleteAccountLink />
 
-          <View style={{ height: SPACING.xl }} />
+          <View style={{ height: SPACING.xxl }} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -270,9 +272,9 @@ function InfoRow({
   value,
   isLast = false,
 }: {
-  icon:    keyof typeof Ionicons.glyphMap;
-  label:   string;
-  value:   string;
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
   isLast?: boolean;
 }) {
   return (

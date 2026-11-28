@@ -100,6 +100,7 @@ export const QUERY_KEYS = {
 // Storage keys
 // ──────────────────────────────────────────
 export const STORAGE_KEYS = {
+  AUTH_SESSION: 'ev360_auth_session',
   AUTH_TOKEN: 'ev360_auth_token',
   USER_DATA: 'ev360_user_data',
 } as const;

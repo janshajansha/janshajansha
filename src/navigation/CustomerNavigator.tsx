@@ -79,10 +79,10 @@ export default function CustomerNavigator() {
       })}
     >
       <Tab.Screen name="Dashboard" component={DashboardStack} />
-      <Tab.Screen name="Vehicles" component={VehiclesStack} />
-      <Tab.Screen name="Requests" component={RequestsStack} />
+      <Tab.Screen name="Vehicles" component={VehiclesStack} options={{ tabBarLabelStyle: { width: 100 } }} />
+      <Tab.Screen name="Requests" component={RequestsStack} options={{ tabBarLabelStyle: { width: 100 } }} />
       <Tab.Screen name="Map" component={MapScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabelStyle: { width: 100 } }} />
     </Tab.Navigator>
   );
 }
